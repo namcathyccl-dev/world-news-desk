@@ -125,7 +125,9 @@ const stories = clusters.map(c => {
   const time = Math.max(...c.items.map(i => i.time)), title = lead.title, zh = lead.zh ?? c.items.find(i => i.zh)?.zh ?? c.items.find(i => langOf(i.title) === 'zh')?.title ?? null;
   const old = prevStories.map(o => ({ o, s: best(o.v, tv) })).filter(o => o.s >= 0.4 && !taken.has(o.o.s.id)).sort((a, b) => b.s - a.s)[0]?.o.s; if (old) taken.add(old.id);
   const level = levelOf(score);
-  return { id: old?.id ?? createHash('sha1').update(lead.url).digest('hex').slice(0, 10), title, zh: langOf(title) === 'zh' ? null : zh, summary: c.items.find(i => i.summary)?.summary || '', lang: langOf(title), level, was: old && old.level !== level ? old.level : null, score, parts, why: sev.label, deaths: sev.deaths, soft: sev.soft, opinion,
+  // 級別變動保留六個鐘，等唔係成日開住頁嘅人都見到
+  const change = old && old.level !== level ? { was: old.level, wasAt: now } : old?.was && old.was !== level && now - old.wasAt < 6 * H ? { was: old.was, wasAt: old.wasAt } : { was: null, wasAt: null };
+  return { id: old?.id ?? createHash('sha1').update(lead.url).digest('hex').slice(0, 10), title, zh: langOf(title) === 'zh' ? null : zh, summary: c.items.find(i => i.summary)?.summary || '', lang: langOf(title), level, ...change, score, parts, why: sev.label, deaths: sev.deaths, soft: sev.soft, opinion,
     category: sev.soft ? '文娛體育' : cat[1] ? cat[0] : '其他', region, time, sourceCount: n, sources: sources.slice(0, 12), trends: tr.slice(0, 6), hn: h ?? null, mastodon: mast, places: places.map(p => p.tag) };
 }).sort((a, b) => b.score - a.score || b.time - a.time).filter((q => s => q[s.level]-- > 0)({ red: 60, orange: 90, yellow: 110, green: 80 }));
 
