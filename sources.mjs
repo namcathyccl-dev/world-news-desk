@@ -73,9 +73,9 @@ export function identify(s) {
 
 const GN = (site, name) => [name, `https://news.google.com/rss/search?q=${encodeURIComponent(`site:${site} when:1d`)}&hl=en-US&gl=US&ceid=US:en`];
 export const FEEDS = [
-  // 路透社同美聯社冇公開 RSS，經 Google News 攞佢哋自己網站嘅報道
+  // 呢幾間冇公開 RSS，或者 RSS 用唔到，經 Google News 攞佢哋自己網站嘅報道
   GN('reuters.com/world', '路透社'), GN('apnews.com', '美聯社'), GN('afp.com', '法新社'),
-  ['韓聯社', 'https://en.yna.co.kr/RSS/international.xml'],
+  GN('en.yna.co.kr', '韓聯社'),
   ['中央社', 'https://feeds.feedburner.com/rsscna/intworld'],
   ['衛報', 'https://www.theguardian.com/world/rss'],
   ['半島電視台', 'https://www.aljazeera.com/xml/rss/all.xml'],

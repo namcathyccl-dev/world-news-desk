@@ -20,7 +20,7 @@ async function source(name, jobs, fn, emptyOk) {
   if (seedFile) { status.push({ name, ok: false, count: 0, note: '未駁通' }); return []; }
   const res = await Promise.allSettled(jobs.map(fn)), ok = res.filter(r => r.status === 'fulfilled');
   const out = ok.flatMap(r => r.value), bad = res.find(r => r.status === 'rejected');
-  status.push({ name, ok: out.length > 0 || (!bad && (emptyOk || name === 'GDACS')), count: out.length, note: bad ? `${res.length - ok.length}/${res.length} 失敗：${bad.reason.message}` : '' });
+  status.push({ name, ok: out.length > 0 || (!bad && (emptyOk || ['GDACS', 'WHO', '聯合國新聞'].includes(name))), count: out.length, note: bad ? `${res.length - ok.length}/${res.length} 失敗：${bad.reason.message}` : '' });
   return out;
 }
 const ent = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&#x([\da-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
@@ -130,6 +130,7 @@ const stories = clusters.map(c => {
   const social = Math.min(10, (h ? Math.min(6, 2 * Math.log10(h.points)) : 0) + (mast ? Math.min(7, 2.5 * Math.log10(1 + mast.uses)) : 0));
   const parts = { severity: Math.round(sev.points), coverage: Math.round(coverage), search, social: Math.round(social) };
   let score = parts.severity + parts.coverage + parts.search + parts.social; const opinion = OPINION.test(lead.title); if (sev.soft || opinion) score = Math.min(44, score);
+  if (n === 1 && dead < 10) score = Math.min(44, score); // 得一個來源又冇大量死亡，最高黃色
   const held = score >= 62 && trust !== 'high' && good < 2; if (held) score = 61; // 未有兩間可信來源，唔可以變紅
   const count = f => sources.filter(x => f(x.title)).length, places = PLACES.map(p => ({ p, k: count(p.test) })).filter(o => o.k && o.k >= n / 4).sort((a, b) => b.k - a.k).map(o => o.p);
   const region = places.find(p => p.region !== '全球')?.region ?? places[0]?.region ?? '全球';

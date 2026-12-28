@@ -108,7 +108,7 @@ const WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, 
 export const deathPoints = d => d >= 100 ? 20 : d >= 30 ? 15 : d >= 10 ? 10 : d >= 3 ? 7 : 4;
 export function deaths(t) {
   t = t.replace(/\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozens|hundreds)( of)?\b/gi, (_, w) => WORDS[w.toLowerCase()]);
-  const pats = [`kill(?:s|ed|ing)?(?: at least| more than| over| nearly| about| around)? ${NUM}(?!\\s*(?:%|-year|million|billion))`, `${NUM} (?:people |soldiers |workers |others )?(?:were |are |have been )?(?:killed|dead|die[sd]?)\\b`, `death toll\\D{0,30}?${NUM}`, `${NUM}\\s*(?:人)?(?:死亡|死|喪生|遇難|罹難)`, `(?:死亡|喪生|遇難|至少)\\s*${NUM}\\s*(?:人|死)`];
+  const pats = [`kill(?:s|ed|ing)?(?: at least| more than| over| nearly| about| around)? ${NUM}(?!\\s*(?:%|-year|million|billion))`, `${NUM} (?:people |soldiers |workers |others )?(?:were |are |have been )?(?:killed|dead|die[sd]?)\\b`, `death toll\\D{0,30}?${NUM}`, `${NUM}\\s*(?:人)?(?:死亡|死|喪生|遇難|罹難)`, `(?:死亡|喪生|遇難)\\s*${NUM}\\s*人`, `${NUM}\\s*(?:人|名)[\u4e00-\u9fff]{0,6}?(?:死亡|喪生|遇難|罹難|喪命)`];
   return Math.max(0, ...pats.flatMap(p => [...t.matchAll(new RegExp(p, 'gi'))].map(m => +m[1].replace(/,/g, '')).filter(n => n < 1e6 && !(n >= 1990 && n <= 2035))));
 }
 export function severity(text) {
