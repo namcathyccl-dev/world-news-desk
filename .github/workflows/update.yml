@@ -1,0 +1,45 @@
+name: 更新新聞
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: 攞上次資料，用嚟比較級別有冇變
+        run: curl -fsSL "${{ steps.pages.outputs.base_url }}/data.json" -o site/data.json || rm -f site/data.json
+      - name: 收集同評分
+        run: node collect.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: 每月留一個記錄，免得 GitHub 因為 60 日冇活動停咗排程
+        run: |
+          month=$(date -u +%Y-%m)
+          if [ "$(cat .last-active 2>/dev/null)" != "$month" ]; then
+            echo "$month" > .last-active
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .last-active
+            git commit -m "Keep schedule active: $month"
+            git push
+          fi

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>世界新聞台</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#151515,#f3f3f1);--dim:light-dark(#5b5b5b,#b0b0ad);--line:light-dark(#dcdcda,#343434);--soft:light-dark(#f3f3f1,#1d1d1d);--red:#c8101e;--orange:#f58220;--yellow:#ffd426;--green:#2c9c5a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+a{color:inherit;text-underline-offset:3px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+header .w{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between;padding-block:14px}
+h1{font-size:24px;font-weight:900;margin:0;line-height:1.2}
+#when{color:var(--dim);font-size:14px}
+.red{--c:var(--red);--t:#fff}.orange{--c:var(--orange);--t:#1a0d00}.yellow{--c:var(--yellow);--t:#1a1500}.green{--c:var(--green);--t:#04170b}
+#lead{background:var(--c);color:var(--t)}
+#lead .w{padding-block:clamp(24px,4vw,52px);display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px 48px;align-items:end}
+#lead h2{font-size:clamp(30px,4.6vw,52px);line-height:1.15;font-weight:900;margin:6px 0 12px;text-wrap:balance}
+#lead p{margin:0;max-width:62ch}
+#lead button{margin-top:18px;min-height:44px;padding:8px 20px;border:0;background:var(--t);color:var(--c);font-weight:700;cursor:pointer}
+#lead.red button{color:#8d0812}
+#lead :focus-visible{outline-color:var(--t)}
+.bars{display:grid;gap:10px}.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:15px}
+.bar i{height:12px;background:color-mix(in srgb,currentColor 22%,transparent);display:block}.bar b{display:block;height:100%;background:currentColor}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#levels button{border:0;background:var(--c);color:var(--t);padding:12px clamp(10px,2vw,24px);text-align:left;cursor:pointer;min-height:76px;display:flex;flex-wrap:wrap;gap:0 12px;align-items:center}
+#levels strong{font-size:34px;line-height:1.1;font-weight:900}#levels span{font-size:14px;line-height:1.35}
+#levels.on button:not([aria-pressed=true]){background:var(--soft);color:var(--dim)}
+#levels :focus-visible{outline-offset:-5px;outline-color:currentColor}
+nav{border-bottom:1px solid var(--line)}nav .w{display:flex;gap:4px 24px;overflow-x:auto}
+nav a{flex:none;padding:12px 0;text-decoration:none;font-weight:700;color:var(--dim);border-bottom:4px solid transparent}
+nav a[aria-current]{color:var(--ink);border-color:var(--ink)}
+#tools{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;padding-block:18px 6px}
+#tools input,#tools select{height:46px;width:100%;padding:0 12px;border:1px solid var(--line);background:var(--soft);border-radius:0}
+.note{color:var(--dim);font-size:14px;margin:10px 0}
+#warn{background:var(--soft);padding:12px 16px;margin:18px 0 0}
+article{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:64px minmax(0,1fr) 230px;gap:4px 20px;padding:18px 0;align-items:start}
+summary::-webkit-details-marker{display:none}
+summary:hover h3{text-decoration:underline;text-decoration-thickness:2px}
+.chip{background:var(--c);color:var(--t);text-align:center;padding:8px 0 7px;line-height:1.1;font-size:14px;font-weight:700}.chip b{display:block;font-size:26px;font-weight:900}
+h3{margin:0;font-size:20px;line-height:1.35;font-weight:700}
+.en{color:var(--dim);font-size:15px;margin:2px 0 0}
+.meta{color:var(--dim);font-size:14px;margin:6px 0 0}
+.up{font-weight:700;color:var(--ink)}
+.heat{font-size:14px;line-height:1.6;margin:0;padding:0;list-style:none}
+.body{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;padding:4px 0 28px 84px}
+.body h4,h2.s{margin:0 0 8px;font-size:16px;font-weight:700}
+h2.s{font-size:26px;font-weight:900;margin:28px 0 6px}
+.body section+section{margin-top:22px}
+ul.l{margin:0;padding:0;list-style:none}ul.l li{padding:7px 0;border-top:1px solid var(--line);font-size:15px}ul.l small{color:var(--dim);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}.tags a,.tags button{background:var(--soft);border:0;padding:9px 12px;min-height:44px;font-size:15px;text-decoration:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer}.tags a:hover,.tags button:hover{background:var(--ink);color:var(--bg)}.tags small{font-size:13px;opacity:.75}
+.tags [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ask{min-height:44px;padding:8px 18px;border:0;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}.ask:disabled{opacity:.6}
+.ans{white-space:pre-wrap;margin:12px 0 0;max-width:68ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
+.rank{counter-reset:r;margin:0;padding:0;list-style:none}.rank li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;padding:11px 0;border-top:1px solid var(--line);align-items:baseline}.rank .n{font-size:24px;font-weight:900;line-height:1}.rank small{display:block;color:var(--dim);font-size:14px}.rank .v{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+.rule{display:grid;grid-template-columns:120px minmax(0,1fr);margin-top:8px}.rule b{background:var(--c);color:var(--t);padding:16px;font-size:22px;font-weight:900}.rule p{margin:0;padding:14px 18px;background:var(--soft)}
+main{padding-bottom:64px}
+#more{margin:22px 0}
+@media(max-width:820px){#lead .w,.body,.two{grid-template-columns:minmax(0,1fr)}summary{grid-template-columns:56px minmax(0,1fr);gap:4px 14px}.heat{grid-column:2;display:flex;flex-wrap:wrap;gap:0 14px}.body{padding-left:0}#tools{grid-template-columns:repeat(3,minmax(0,1fr))}#tools label:first-child{grid-column:1/-1}}
+@media(max-width:480px){#levels button{display:block;padding:10px}#levels span{display:block}#levels em{display:none}h3{font-size:18px}.rule{grid-template-columns:76px minmax(0,1fr)}.rule b{padding:14px 12px}}
+#levels em{font-style:normal;display:block}
+@media(max-width:480px){#levels em{display:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style></head><body>
+<header><div class="w"><h1>世界新聞台</h1><span id="when">載入緊…</span></div></header>
+<section id="lead" class="red" aria-label="頭條" hidden></section>
+<div id="levels" role="group" aria-label="按級別篩選"></div>
+<nav aria-label="版面"><div class="w"><a href="#news">新聞</a><a href="#search">搜尋排名</a><a href="#platforms">平台熱度</a><a href="#rules">分級規則</a></div></nav>
+<main class="w">
+<p id="warn" hidden></p>
+<div data-view="news">
+<div id="tools"><label><span class="sr">搜尋新聞</span><input id="q" type="search" placeholder="搜尋標題、來源、hashtag"></label>
+<label><span class="sr">地區</span><select id="region"></select></label><label><span class="sr">類別</span><select id="cat"></select></label>
+<label><span class="sr">排序</span><select id="sort"><option value="score">按級別</option><option value="time">按最新</option><option value="heat">按熱度</option></select></label></div>
+<p class="note" id="count" aria-live="polite"></p><div id="list"></div><button class="ask" id="more" hidden>顯示更多</button></div>
+<div data-view="search" hidden><h2 class="s">Google 熱搜排名</h2><p class="note">按 Google 公布嘅約數搜尋量排，揀地區睇當地而家搜尋緊乜。</p><div class="tags" id="geos"></div><ol class="rank" id="trend" style="margin-top:18px"></ol></div>
+<div data-view="platforms" hidden><div class="two"><section><h2 class="s">Mastodon 熱門 hashtags</h2><p class="note">最近兩日發帖數</p><ol class="rank" id="mt"></ol></section><section><h2 class="s">Mastodon 熱傳新聞</h2><p class="note">最近兩日分享數</p><ol class="rank" id="ml"></ol></section><section><h2 class="s">Hacker News</h2><p class="note">科技圈，最近兩日得分</p><ol class="rank" id="hn"></ol></section><section><h2 class="s">其他平台</h2><p>X、TikTok、Instagram、Facebook、Threads、YouTube、Reddit 同微博冇駁數據，所以呢度唔會顯示佢哋嘅熱度數字。每單新聞入面有連結，一撳就去嗰個平台搜尋同一件事。</p></section></div></div>
+<div data-view="rules" hidden><h2 class="s">點樣分級</h2><p>每單新聞 0 至 100 分，四項相加。分數由關鍵字規則計出嚟，係排序用嘅估算，唔係官方警報。</p>
+<div class="rule red"><b>紅</b><p>62 分或以上。重大傷亡、戰事升級，而且多間傳媒跟進。要即刻知。</p></div>
+<div class="rule orange"><b>橙</b><p>45 至 61 分。嚴重事件，影響仲擴大緊，或者暫時得少數來源。</p></div>
+<div class="rule yellow"><b>黃</b><p>25 至 44 分。值得留意：選舉、制裁、示威、地區衝突。</p></div>
+<div class="rule green"><b>綠</b><p>24 分或以下。一般消息，得閒先睇。</p></div>
+<h2 class="s">四項分數</h2><ul class="l"><li><b>嚴重程度，最多 55 分。</b>睇事件類型，由戰爭 42 分到一般消息 6 分，再按死亡人數加 4 至 20 分。</li><li><b>報道廣度，最多 25 分。</b>幾多間傳媒報道同一件事，20 間或以上滿分。</li><li><b>搜尋熱度，最多 10 分。</b>有冇上到各地 Google 熱搜，排第幾。</li><li><b>社交熱度，最多 10 分。</b>Hacker News 得分同 Mastodon 分享數。</li></ul>
+<p>娛樂、體育、評論同分析最高只到黃色，熱搜幾勁都唔會變紅。中文同英文報道有時會當成兩單新聞分開顯示。標題寫法可以令程式判斷錯，睇級別時記得睇埋來源。</p>
+<h2 class="s">資料來源狀態</h2><ul class="l" id="status"></ul></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),url=u=>/^https:\/\//.test(u)?esc(u):'#',n=x=>Number(x||0).toLocaleString('en-US');
+const LV={red:['紅','即刻要知'],orange:['橙','嚴重，密切留意'],yellow:['黃','值得留意'],green:['綠','一般消息']};
+const PART=[['severity','嚴重程度',55],['coverage','報道廣度',25],['search','搜尋熱度',10],['social','社交熱度',10]];
+const SITES=[['X','https://x.com/search?q='],['Threads','https://www.threads.com/search?q='],['TikTok','https://www.tiktok.com/search?q='],['Facebook','https://www.facebook.com/search/posts?q='],['YouTube','https://www.youtube.com/results?search_query='],['Reddit','https://www.reddit.com/search/?q='],['微博','https://s.weibo.com/weibo?q='],['Google Trends','https://trends.google.com/trends/explore?date=now%207-d&q=']];
+let D=null,shown=40,geo='HK';const open=new Set();
+let st={level:'',q:'',region:'',cat:'',sort:'score'};try{const o=JSON.parse(localStorage.getItem('desk'));if(o)st={...st,...o,q:''}}catch{}
+const save=()=>{try{localStorage.setItem('desk',JSON.stringify(st))}catch{}};
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<60?m+' 分鐘前':m<1440?Math.round(m/60)+' 小時前':Math.round(m/1440)+' 日前'};
+const bars=p=>'<div class="bars">'+PART.map(([k,l,m])=>`<div class="bar"><span>${l}</span><i><b style="width:${p[k]/m*100}%"></b></i><span>${p[k]}/${m}</span></div>`).join('')+'</div>';
+const T=s=>s.zh||s.title;
+// 平台搜尋字眼：英文標題抽大楷專有名詞，太少就用頭幾個字
+const query=s=>{if(s.lang==='zh')return s.title.split(/[\s　，：]/)[0].slice(0,14);const w=s.title.replace(/[^\w\s'’.-]/g,'').split(/\s+/);const c=w.filter((x,i)=>/^[A-Z]/.test(x)&&x.length>2);return(c.length>=2&&c.length<w.length*.7?c.slice(0,4):w.slice(0,6)).join(' ').replace(/['’]s\b/g,'')};
+const heatN=s=>s.parts.search+s.parts.social;
+function heat(s){const o=[`<li>${s.sourceCount} 個來源</li>`];if(s.trends[0])o.push(`<li>${esc(D.geo[s.trends[0].geo]||s.trends[0].geo)}熱搜第 ${n(s.trends[0].rank)}</li>`);if(s.mastodon)o.push(`<li>Mastodon ${n(s.mastodon.uses)} 次分享</li>`);if(s.hn)o.push(`<li>Hacker News ${n(s.hn.points)} 分</li>`);return o.join('')}
+function body(s){const q=encodeURIComponent(query(s));
+return `<div class="body"><div>${s.summary?`<section><p style="margin:0">${esc(s.summary)}</p></section>`:''}
+<section><h4>來源連結</h4><ul class="l">${s.sources.map(x=>`<li><a href="${url(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a><br><small>${esc(x.source)}</small></li>`).join('')}</ul></section>
+</div>
+<div><section><h4>點解係${LV[s.level][0]}色：${s.score} 分，${esc(s.why)}${s.deaths?`，報道提及 ${n(s.deaths)} 人死亡`:''}</h4>${bars(s.parts)}${s.soft||s.opinion?`<p class="note">${s.soft?'娛樂體育新聞':'評論或分析'}，最高只計到黃色。</p>`:''}</section>
+<section><h4>搜尋排名</h4>${s.trends.length?`<ul class="l">${s.trends.map(t=>`<li>${esc(D.geo[t.geo]||t.geo)}第 ${n(t.rank)}：${esc(t.term)} <small>約 ${esc(t.traffic)} 次搜尋</small></li>`).join('')}</ul>`:`<p class="note">${live('Google 熱搜')?'未上到已收集地區嘅 Google 熱搜。':'熱搜資料未駁通。'}</p>`}</section>
+<section><h4>平台熱度</h4>${s.mastodon||s.hn?`<ul class="l">${s.mastodon?`<li>Mastodon：${n(s.mastodon.uses)} 次分享，${n(s.mastodon.accounts)} 個帳戶</li>`:''}${s.hn?`<li><a href="${url(s.hn.url)}" target="_blank" rel="noopener">Hacker News</a>：${n(s.hn.points)} 分，${n(s.hn.comments)} 個留言</li>`:''}</ul>`:`<p class="note">${live('Hacker News')||live('Mastodon 熱門連結')?'Mastodon 同 Hacker News 未見熱傳。':'社交熱度資料未駁通。'}</p>`}
+<div class="tags">${SITES.map(([a,b])=>`<a href="${b+q}" target="_blank" rel="noopener">${a}</a>`).join('')}</div></section>
+${s.hashtags.length?`<section><h4>Hashtags</h4>${s.hashtags.some(t=>t.uses==null)?'<p class="note">由新聞內容推斷，未有用量數字。</p>':'<p class="note">數字係 Mastodon 最近兩日發帖數</p>'}<div class="tags">${s.hashtags.map(t=>`<a href="https://x.com/hashtag/${encodeURIComponent(t.tag)}" target="_blank" rel="noopener">#${esc(t.tag)}${t.uses!=null?` <small>${n(t.uses)}</small>`:''}</a>`).join('')}</div></section>`:''}</div></div>`}
+const live=k=>D.status.find(x=>x.name===k)?.ok;
+const row=s=>`<article><details data-id="${esc(s.id)}"${open.has(s.id)?' open':''}><summary><span class="chip ${s.level}"><b>${s.score}</b>${LV[s.level][0]}</span><div><h3>${esc(T(s))}</h3>${s.zh?`<p class="en" lang="en">${esc(s.title)}</p>`:''}<p class="meta">${s.was?`<span class="up">由${LV[s.was][0]}轉${LV[s.level][0]}</span>　`:''}${esc(s.region)}・${esc(s.category)}・${esc(s.sources[0]?.source)}・${ago(s.time)}</p></div><ul class="heat">${heat(s)}</ul></summary><div class="slot">${open.has(s.id)?body(s):''}</div></details></article>`;
+function list(){const q=st.q.trim().toLowerCase();let r=D.stories.filter(s=>(!st.level||s.level===st.level)&&(!st.region||s.region===st.region)&&(!st.cat||s.category===st.cat)&&(!q||[s.title,s.zh,s.summary,...s.sources.map(x=>x.source),...s.hashtags.map(t=>'#'+t.tag)].join(' ').toLowerCase().includes(q)));
+r=[...r].sort(st.sort==='time'?(a,b)=>b.time-a.time:st.sort==='heat'?(a,b)=>heatN(b)-heatN(a)||b.sourceCount-a.sourceCount:(a,b)=>b.score-a.score||b.time-a.time);
+$('count').textContent=`${r.length} 單新聞`+(r.length?'，撳落去睇來源同熱度':'。試下清走搜尋字眼或者揀返所有級別。');$('list').innerHTML=r.slice(0,shown).map(row).join('');$('more').hidden=r.length<=shown;
+$('levels').className=st.level?'on':'';$('levels').innerHTML=Object.entries(LV).map(([k,[a,b]])=>`<button id="lv-${k}" class="${k}" data-level="${k}" aria-pressed="${st.level===k}"><strong>${D.stories.filter(s=>s.level===k).length}</strong><span>${a}色<em>${b}</em></span></button>`).join('')}
+function lead(){const s=D.stories[0];if(!s)return;const L=$('lead');L.hidden=false;L.className=s.level;L.innerHTML=`<div class="w"><div><p>${LV[s.level][0]}色，${LV[s.level][1]}</p><h2>${esc(T(s))}</h2><p>${s.sourceCount} 個來源報道，包括${s.sources.slice(0,3).map(x=>`<a href="${url(x.url)}" target="_blank" rel="noopener">${esc(x.source)}</a>`).join('、')}。${ago(s.time)}。</p><button id="golead">睇詳情</button></div><div>${bars(s.parts)}</div></div>`;
+$('golead').onclick=()=>{Object.assign(st,{level:'',q:'',region:'',cat:'',sort:'score'});sync();open.add(s.id);location.hash='news';view('news');list();document.querySelector('#list details').scrollIntoView({block:'start'})}}
+const empty=t=>`<li style="display:block">${t}</li>`;
+function side(){const G=Object.keys(D.trends).filter(g=>D.trends[g].length);if(!D.trends[geo])geo=G[0]||'HK';
+$('geos').innerHTML=G.map(g=>`<button id="g-${esc(g)}" data-geo="${esc(g)}" aria-pressed="${g===geo}">${esc(D.geo[g]||g)}</button>`).join('');
+$('trend').innerHTML=(D.trends[geo]||[]).map(t=>`<li><span class="n">${n(t.rank)}</span><span><b>${esc(t.term)}</b>${(t.news||[]).slice(0,1).map(w=>`<small><a href="${url(w.url)}" target="_blank" rel="noopener">${esc(w.title)}</a>，${esc(w.source)}</small>`).join('')}</span><span class="v">${esc(t.traffic)}</span></li>`).join('')||empty('熱搜資料未駁通，駁通之後呢度會有各地排名。');
+const R=(a,f)=>a.slice(0,20).map((x,i)=>{const[h,u,v,s]=f(x);return`<li><span class="n">${i+1}</span><span><a href="${url(u)}" target="_blank" rel="noopener">${esc(h)}</a>${s?`<small>${s}</small>`:''}</span><span class="v">${n(v)}</span></li>`}).join('')||empty('資料未駁通。');
+$('mt').innerHTML=R(D.mastodonTags,x=>['#'+x.tag,x.url,x.uses,n(x.accounts)+' 個帳戶']);$('ml').innerHTML=R(D.mastodonLinks,x=>[x.title,x.url,x.uses]);$('hn').innerHTML=R(D.hn,x=>[x.title,x.url,x.points,n(x.comments)+' 個留言']);
+$('status').innerHTML=D.status.map(x=>`<li><b>${esc(x.name)}</b>：${x.ok?`正常，${n(x.count)} 項`:'未有資料'}${x.note?` <small>${esc(x.note)}</small>`:''}</li>`).join('')}
+function sync(){$('q').value=st.q;$('region').value=st.region;$('cat').value=st.cat;$('sort').value=st.sort}
+function view(v){if(!document.querySelector(`[data-view="${v}"]`))v='news';document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==v);document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+addEventListener('hashchange',()=>view(location.hash.slice(1)));view(location.hash.slice(1));
+$('levels').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.level;st.level=st.level===k?'':k;shown=40;save();location.hash='news';view('news');list();$('lv-'+k).focus()};
+for(const k of['q','region','cat','sort'])$(k).addEventListener('input',e=>{st[k]=e.target.value;shown=40;save();list()});
+$('more').onclick=()=>{shown+=40;list()};
+$('geos').onclick=e=>{const b=e.target.closest('button');if(b){geo=b.dataset.geo;side();$('g-'+geo).focus()}};
+$('list').addEventListener('toggle',e=>{const d=e.target,id=d.dataset?.id;if(!id)return;if(d.open){open.add(id);const s=D.stories.find(x=>x.id===id),o=d.querySelector('.slot');if(!o.innerHTML)o.innerHTML=body(s)}else open.delete(id)},true);
+(async()=>{try{const r=await fetch('data.json',{cache:'no-store'});if(!r.ok)throw 0;D=await r.json()}catch{$('when').textContent='';$('warn').hidden=false;$('warn').textContent='讀取唔到新聞資料，重新整理頁面再試。';return}
+const opt=(l,k)=>`<option value="">${l}</option>`+[...new Set(D.stories.map(s=>s[k]))].sort().map(x=>`<option>${esc(x)}</option>`).join('');$('region').innerHTML=opt('所有地區','region');$('cat').innerHTML=opt('所有類別','category');sync();st.region=$('region').value;st.cat=$('cat').value;
+$('when').textContent='更新時間 '+new Date(D.generatedAt).toLocaleString('zh-HK',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})+'，'+ago(D.generatedAt);
+if(Date.now()-D.generatedAt>216e5){$('warn').hidden=false;$('warn').textContent='資料超過六個鐘冇更新，級別可能已經過時。'}
+lead();list();side();
+})();
+}
+</script></body></html>
