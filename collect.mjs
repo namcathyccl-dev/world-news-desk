@@ -1,5 +1,6 @@
 // 世界新聞台收集程式。用法：node collect.mjs
 // 只用 Node 內置功能（22.21 或以上）。輸出 site/data.json。
+import { FEEDS, identify } from './sources.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { OPINION, CATEGORIES, PLACES, severity, deathPoints, levelOf } from './rules.mjs';
@@ -15,11 +16,11 @@ async function get(url, json) {
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return json ? r.json() : r.text();
 }
-async function source(name, jobs, fn) {
+async function source(name, jobs, fn, emptyOk) {
   if (seedFile) { status.push({ name, ok: false, count: 0, note: '未駁通' }); return []; }
   const res = await Promise.allSettled(jobs.map(fn)), ok = res.filter(r => r.status === 'fulfilled');
   const out = ok.flatMap(r => r.value), bad = res.find(r => r.status === 'rejected');
-  status.push({ name, ok: out.length > 0, count: out.length, note: bad ? `${res.length - ok.length}/${res.length} 失敗：${bad.reason.message}` : '' });
+  status.push({ name, ok: out.length > 0 || (!bad && (emptyOk || name === 'GDACS')), count: out.length, note: bad ? `${res.length - ok.length}/${res.length} 失敗：${bad.reason.message}` : '' });
   return out;
 }
 const ent = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&#x([\da-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
@@ -40,6 +41,14 @@ const google = await source('Google News', GN, async u => itemsOf(await get(u)).
   const related = [...tag(x, 'description').matchAll(/<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>(?:&nbsp;|\s)*<font[^>]*>([\s\S]*?)<\/font>/g)].map(m => ({ url: https(ent(m[1])), title: strip(m[2]), source: strip(m[3]) }));
   return { title: clean(strip(tag(x, 'title')), src).replace(/\s*(\||- \d{8} -)\s*(國際|兩岸|即時|全球|財經|政治|要聞|生活).*$/, ''), url: https(tag(x, 'link')), source: src, time: Date.parse(tag(x, 'pubDate')), related };
 }));
+
+// 其他傳媒同官方機構：逐個來源記錄，壞咗一個唔影響其他
+const feeds = (await Promise.all(FEEDS.map(([name, u]) => source(name, [u], async u => itemsOf(await get(u)).map(x => {
+  let title = strip(tag(x, 'title')); if (/news\.google\.com/.test(u)) title = title.replace(/ - [^-]{2,30}$/, '');
+  return { title, url: https(tag(x, 'link')), summary: /news\.google\.com/.test(u) ? '' : strip(tag(x, 'description')).slice(0, 280), source: name, time: Date.parse(tag(x, 'pubDate') || tag(x, 'dc:date')) };
+}).filter(x => (name !== 'GDACS' || /^(orange|red)/i.test(x.title)) && now - x.time < 48 * H).slice(0, 40))))).flat();
+const quakes = await source('USGS', ['https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson'], async u => (await get(u, true)).features.filter(f => f.properties.mag >= 5.5)
+  .map(f => ({ title: `Magnitude ${f.properties.mag.toFixed(1)} earthquake: ${f.properties.place}`, zh: `${f.properties.mag.toFixed(1)} 級地震：${f.properties.place}`, url: f.properties.url, source: 'USGS', time: f.properties.time })), true);
 
 const GEO = { HK: '香港', TW: '台灣', US: '美國', GB: '英國', JP: '日本', KR: '南韓', IN: '印度', AU: '澳洲', SG: '新加坡', CA: '加拿大', DE: '德國', FR: '法國', BR: '巴西', ZA: '南非' };
 const trends = {};
@@ -67,14 +76,14 @@ function toks(t) {
   for (const run of t.match(/[\u4e00-\u9fff]+/g) ?? []) for (let i = 0; i < run.length - 1; i++) o.add(run.slice(i, i + 2));
   return o;
 }
-let raw = seedFile ? await readJson(new URL(seedFile, dir), []) : [...google, ...bbc];
+let raw = seedFile ? await readJson(new URL(seedFile, dir), []) : [...google, ...bbc, ...feeds, ...quakes];
 raw = raw.filter(x => x.title && /^https:/.test(x.url)).map(x => ({ ...x, time: Number.isFinite(x.time) ? x.time : Date.parse(x.time) })).filter(x => Number.isFinite(x.time) && now - x.time < 72 * H && x.time < now + H);
 const uniq = new Map(); for (const x of raw) if (!uniq.has(x.url)) uniq.set(x.url, x); raw = [...uniq.values()];
 for (const x of raw) { x.v = [x.title, ...(x.related ?? []).slice(0, 5).map(r => r.title)].filter((t, i) => !i || !ROUNDUP.test(t)).map(toks); const z = zhMap[x.title] ?? x.zh; if (z) { x.zh = z; x.v.push(toks(z)); } }
 const df = new Map(); let N = 0;
 for (const x of raw) for (const v of x.v) { N++; for (const t of v) df.set(t, (df.get(t) ?? 0) + 1); }
 const idf = t => Math.log(1 + N / (df.get(t) ?? 0.5));
-const norm = v => Math.sqrt([...v].reduce((s, t) => s + idf(t) ** 2, 0)) || 1;
+const norms = new WeakMap(), norm = v => { let n = norms.get(v); if (!n) norms.set(v, n = Math.sqrt([...v].reduce((s, t) => s + idf(t) ** 2, 0)) || 1); return n; };
 const sim = (a, b) => { let s = 0, n = 0; for (const t of a) if (b.has(t)) { s += idf(t) ** 2; n++; } return n < 2 ? 0 : s / (norm(a) * norm(b)); };
 const best = (A, B) => Math.max(0, ...A.flatMap(a => B.map(b => sim(a, b))));
 // 合併兩組報道：只靠一對標題相似唔夠，要大部分標題都似，免得一條「新聞簡報」將兩件事黐埋
@@ -92,11 +101,11 @@ for (const x of raw.sort((a, b) => (b.related?.length ?? 0) - (a.related?.length
 
 // ---------- 評分 ----------
 const prev = await readJson(OUT, null), prevStories = (prev?.stories ?? []).map(s => ({ s, v: [toks(s.title)] })), taken = new Set();
-const names = s => s.replace(/\.(com|co\.uk|org)$/i, '').replace(/^(www\.|the )/i, '').toLowerCase();
+const RANK = { official: 0, agency: 1, trusted: 2, other: 3, state: 4 };
 const stories = clusters.map(c => {
   const seen = new Map();
-  for (const l of c.items.flatMap(i => [{ title: i.title, url: i.url, source: i.source, time: i.time }, ...(i.related ?? [])])) if (l.source && !seen.has(names(l.source))) seen.set(names(l.source), l);
-  const sources = [...seen.values()], text = c.items.map(i => i.title).join(' . '), n = sources.length, tv = [...c.v, ...sources.slice(0, 5).map(s => toks(s.title))];
+  for (const l of c.items.flatMap(i => [{ title: i.title, url: i.url, source: i.source, time: i.time }, ...(i.related ?? [])])) if (l.source) { const id = identify(l.source); if (!seen.has(id.name)) seen.set(id.name, { ...l, source: id.name, tier: id.tier }); }
+  const sources = [...seen.values()].sort((a, b) => RANK[a.tier] - RANK[b.tier]), text = c.items.map(i => i.title).join(' . '), n = sources.length, tv = [...c.v, ...sources.slice(0, 5).map(s => toks(s.title))];
   // 代表標題：同其他報道最似嗰條，盡量唔揀評論
   const sv0 = sources.map(x => toks(x.title)), central = i => sv0.slice(0, 20).reduce((a, v, k) => a + (k === i ? 0 : sim(sv0[i], v)), 0) - (OPINION.test(sources[i].title) ? 9 : 0) - (sources[i].title.length > 110 ? 1 : 0);
   const li = sources.map((_, i) => [central(i), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1])[0][1], lead = { ...sources[li], zh: c.items.find(i => i.title === sources[li].title)?.zh ?? zhMap[sources[li].title] ?? sources.map(x => zhMap[x.title]).find(Boolean) };
@@ -104,7 +113,9 @@ const stories = clusters.map(c => {
   const all = sources.map(x => severity(x.title)), sv = [...all].sort((a, b) => a.points - b.points), mid = sv[Math.floor((sv.length - 1) / 2)];
   const ds = [...all.map(x => x.deaths), ...(n < 3 ? c.items.map(i => severity(i.summary ?? '').deaths) : [])].filter(Boolean).sort((a, b) => a - b), dead = n >= 3 && ds.length < 2 ? 0 : ds[Math.floor(ds.length / 2)] ?? 0;
   const sev = { ...mid, deaths: dead, points: Math.min(55, Math.max(mid.points, mid.base + (dead ? deathPoints(dead) : 0))) };
-  const coverage = Math.min(25, 25 * Math.log2(1 + n) / Math.log2(21));
+  // 可信度：高 = 官方機構，或三間以上通訊社／主要傳媒；中 = 一至兩間；低 = 一間都冇
+  const good = sources.filter(x => RANK[x.tier] <= 2).length, trust = sources.some(x => x.tier === 'official') || good >= 3 ? 'high' : good ? 'mid' : 'low';
+  const coverage = Math.min(25, 25 * Math.log2(1 + good + (n - good) * 0.4) / Math.log2(21));
   const low = text.toLowerCase(), tr = [];
   for (const [geo, rows] of Object.entries(trends)) for (const r of rows) {
     const k = r.term.toLowerCase(), kt = [...toks(k)];
@@ -119,6 +130,7 @@ const stories = clusters.map(c => {
   const social = Math.min(10, (h ? Math.min(6, 2 * Math.log10(h.points)) : 0) + (mast ? Math.min(7, 2.5 * Math.log10(1 + mast.uses)) : 0));
   const parts = { severity: Math.round(sev.points), coverage: Math.round(coverage), search, social: Math.round(social) };
   let score = parts.severity + parts.coverage + parts.search + parts.social; const opinion = OPINION.test(lead.title); if (sev.soft || opinion) score = Math.min(44, score);
+  const held = score >= 62 && trust !== 'high' && good < 2; if (held) score = 61; // 未有兩間可信來源，唔可以變紅
   const count = f => sources.filter(x => f(x.title)).length, places = PLACES.map(p => ({ p, k: count(p.test) })).filter(o => o.k && o.k >= n / 4).sort((a, b) => b.k - a.k).map(o => o.p);
   const region = places.find(p => p.region !== '全球')?.region ?? places[0]?.region ?? '全球';
   const cat = CATEGORIES.map(([k, re]) => [k, sources.filter(x => CATEGORIES.find(([, r]) => r.test(x.title))?.[0] === k).length]).sort((a, b) => b[1] - a[1])[0];
@@ -128,7 +140,7 @@ const stories = clusters.map(c => {
   // 級別變動保留六個鐘，等唔係成日開住頁嘅人都見到
   const change = old && old.level !== level ? { was: old.level, wasAt: now } : old?.was && old.was !== level && now - old.wasAt < 6 * H ? { was: old.was, wasAt: old.wasAt } : { was: null, wasAt: null };
   return { id: old?.id ?? createHash('sha1').update(lead.url).digest('hex').slice(0, 10), title, zh: langOf(title) === 'zh' ? null : zh, summary: c.items.find(i => i.summary)?.summary || '', lang: langOf(title), level, ...change, score, parts, why: sev.label, deaths: sev.deaths, soft: sev.soft, opinion,
-    category: sev.soft ? '文娛體育' : cat[1] ? cat[0] : '其他', region, time, sourceCount: n, sources: sources.slice(0, 12), trends: tr.slice(0, 6), hn: h ?? null, mastodon: mast, places: places.map(p => p.tag) };
+    category: sev.soft ? '文娛體育' : cat[1] ? cat[0] : '其他', region, time, sourceCount: n, good, trust, held, sources: sources.slice(0, 16), trends: tr.slice(0, 6), hn: h ?? null, mastodon: mast, places: places.map(p => p.tag) };
 }).sort((a, b) => b.score - a.score || b.time - a.time).filter((q => s => q[s.level]-- > 0)({ red: 60, orange: 90, yellow: 110, green: 80 }));
 
 // ---------- 每單新聞嘅 hashtag：由 Mastodon 查真實用量 ----------
@@ -142,6 +154,6 @@ if (!stories.length) { console.error('冇收到新聞，保留舊資料', status
 await writeFile(OUT, JSON.stringify({ generatedAt: now, seed: !!seedFile, status, geo: GEO, trends: Object.fromEntries(Object.entries(trends).map(([g, r]) => [g, r.slice(0, 20).map(({ news, ...x }) => ({ ...x, news: news.slice(0, 2) }))])), hn: hn.slice(0, 20), mastodonTags: mTags.sort((a, b) => b.uses - a.uses), mastodonLinks: mLinks.sort((a, b) => b.uses - a.uses).slice(0, 20), stories }));
 const cnt = {}; for (const s of stories) cnt[s.level] = (cnt[s.level] ?? 0) + 1;
 console.log(raw.length, '條 →', stories.length, '單', cnt); console.table(status);
-console.log(stories.slice(0, +(process.env.SHOW ?? 25)).map(s => `${s.level} ${s.score} ${JSON.stringify(s.parts)} ${s.why}/${s.deaths} ${s.region}/${s.category} [${s.sourceCount}] ${s.zh ?? s.title}`).join('\n'));
+console.log(stories.slice(0, +(process.env.SHOW ?? 25)).map(s => `${s.level} ${s.score} ${JSON.stringify(s.parts)} ${s.why}/${s.deaths} ${s.region}/${s.category} [${s.good}/${s.sourceCount} ${s.trust}] ${s.zh ?? s.title}`).join('\n'));
 console.log('未有中文標題：\n' + stories.filter(s => !s.zh && s.lang === 'en').slice(0, 60).map(s => s.title).join('\n'));
 if (process.env.DEBUG) console.log(Object.entries(trends).map(([g, r]) => g + ': ' + r.map(t => t.term + ' ' + t.traffic).join(', ')).join('\n'));
