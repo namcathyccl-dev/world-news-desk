@@ -11,8 +11,9 @@ const seedArg = process.argv.indexOf('--seed'), seedFile = seedArg > 0 ? process
 const now = Date.now(), H = 36e5, status = [];
 
 // ---------- 讀取 ----------
-async function get(url, json) {
+async function get(url, json, again) {
   const r = await fetch(url, { headers: { 'user-agent': 'news-desk/1.0' }, signal: AbortSignal.timeout(15000) });
+  if (!again && (r.status === 429 || r.status >= 500)) { await new Promise(f => setTimeout(f, 3000 + Math.random() * 3000)); return get(url, json, true); }
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return json ? r.json() : r.text();
 }
@@ -100,7 +101,8 @@ for (const x of raw.sort((a, b) => (b.related?.length ?? 0) - (a.related?.length
 }
 
 // ---------- 評分 ----------
-const prev = await readJson(OUT, null), prevStories = (prev?.stories ?? []).map(s => ({ s, v: [toks(s.title)] })), taken = new Set();
+const RULES = 2; // 改分級規則就加一，免得規則改動當成新聞升級
+const got = await readJson(OUT, null), prev = got?.rules === RULES ? got : null, prevStories = (prev?.stories ?? []).map(s => ({ s, v: [toks(s.title)] })), taken = new Set();
 const RANK = { official: 0, agency: 1, trusted: 2, other: 3, state: 4 };
 const stories = clusters.map(c => {
   const seen = new Map();
@@ -152,7 +154,7 @@ await source('Hashtag 用量', [0, 1, 2, 3], async k => { const o = []; for (let
 for (const s of stories) { s.hashtags = s.cand.map(t => ({ tag: t, ...(usage.get(t.toLowerCase()) ?? { uses: null, accounts: null }) })).filter(t => t.uses !== 0).sort((a, b) => (b.uses ?? -1) - (a.uses ?? -1)); delete s.cand; delete s.places; }
 
 if (!stories.length) { console.error('冇收到新聞，保留舊資料', status); process.exit(1); }
-await writeFile(OUT, JSON.stringify({ generatedAt: now, seed: !!seedFile, status, geo: GEO, trends: Object.fromEntries(Object.entries(trends).map(([g, r]) => [g, r.slice(0, 20).map(({ news, ...x }) => ({ ...x, news: news.slice(0, 2) }))])), hn: hn.slice(0, 20), mastodonTags: mTags.sort((a, b) => b.uses - a.uses), mastodonLinks: mLinks.sort((a, b) => b.uses - a.uses).slice(0, 20), stories }));
+await writeFile(OUT, JSON.stringify({ rules: RULES, generatedAt: now, seed: !!seedFile, status, geo: GEO, trends: Object.fromEntries(Object.entries(trends).map(([g, r]) => [g, r.slice(0, 20).map(({ news, ...x }) => ({ ...x, news: news.slice(0, 2) }))])), hn: hn.slice(0, 20), mastodonTags: mTags.sort((a, b) => b.uses - a.uses), mastodonLinks: mLinks.sort((a, b) => b.uses - a.uses).slice(0, 20), stories }));
 const cnt = {}; for (const s of stories) cnt[s.level] = (cnt[s.level] ?? 0) + 1;
 console.log(raw.length, '條 →', stories.length, '單', cnt); console.table(status);
 console.log(stories.slice(0, +(process.env.SHOW ?? 25)).map(s => `${s.level} ${s.score} ${JSON.stringify(s.parts)} ${s.why}/${s.deaths} ${s.region}/${s.category} [${s.good}/${s.sourceCount} ${s.trust}] ${s.zh ?? s.title}`).join('\n'));
